@@ -1,6 +1,7 @@
 import { View, StyleSheet } from "react-native";
 import CategoryItemCard from "../components/CategoryItemCard";
-import { getCategoryItems } from "../data/data";
+import { useEffect, useState } from "react";
+import { mealApi } from "../api";
 
 export default function CategoryScreen({
     route,
@@ -11,11 +12,16 @@ export default function CategoryScreen({
     });
 
     const categoryId = route.params.categoryId;
-    const categoryItems = getCategoryItems(categoryId);
+    const [meals, setMeals] = useState([]);
 
+    useEffect(() => {
+        mealApi.getByCategoryId(categoryId)
+            .then((data) => setMeals(data))
+            .catch((error) => Alert.alert('Error', error.message));
+    }, [categoryId]);
     return (
         <View style={styles.container}>
-            {categoryItems.map((item) => (
+            {meals.map((item) => (
                 <CategoryItemCard
                     key={item.id}
                     {...item}
