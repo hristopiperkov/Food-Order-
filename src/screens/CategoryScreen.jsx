@@ -1,4 +1,4 @@
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Alert } from "react-native";
 import CategoryItemCard from "../components/CategoryItemCard";
 import { useEffect, useState } from "react";
 import { mealApi } from "../api";
@@ -15,17 +15,18 @@ export default function CategoryScreen({
     const [meals, setMeals] = useState([]);
 
     useEffect(() => {
-        mealApi.getByCategoryId(categoryId)
-            .then((data) => setMeals(data))
+        mealApi.getByCategoryId(categoryId) 
+            .then(result => setMeals(result))
             .catch((error) => Alert.alert('Error', error.message));
-    }, [categoryId]);
+    }, [categoryId]) 
+
     return (
         <View style={styles.container}>
             {meals.map((item) => (
                 <CategoryItemCard
                     key={item.id}
                     {...item}
-                    onPress={() => navigation.navigate("Details", { item })}
+                    onPress={() => navigation.navigate("Details", { mealId: item.id })}
                 />
             ))}
         </View>

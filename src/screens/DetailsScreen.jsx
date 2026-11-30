@@ -1,48 +1,93 @@
-import { StyleSheet, View, ScrollView, Image, Text } from "react-native";
+import { StyleSheet, View, ScrollView, Image, Text, Alert } from "react-native";
+import { useEffect, useState } from "react";
+import { useCart } from "../contexts/cart-context/useCart";
+import SizeSelector from "../components/SizeSelector";
+import ExtrasSelector from "../components/ExtrasSelector";
 import Button from "../components/Button";
-
+import { mealApi } from "../api";
+import QuantityStepper from "../components/QuantityStepper";
+import { calculatePrice, AVAILABLE_EXTRAS, calculateUnitPrice, calculateTotalPrice } from "../utils/cartUtils";
 
 export default function DetailsScreen({
     route,
     navigation,
 }) {
-    const item = route.params.item;
+    const { addToCart } = useCart();
+    const [meal, setMeal] = useState({});
+    const [size, setSize] = useState('S');
+    const [extras, setExtras] = useState([]);
+    const [qty, setQty] = useState(1);
+
+    const mealId = route.params.mealId;
+
+    useEffect(() => {
+        mealApi.getById(mealId)
+            .then(setMeal)
+            .catch((error) => Alert.alert('Error', error.message));
+    }, [mealId]);
+
+    const toggleExtra = (extra) => {
+        setExtras((prevExtras) =>
+            prevExtras.includes(extra)
+                ? prevExtras.filter((e) => e !== extra)
+                : [...prevExtras, extra]
+        );
+    };
+
+    const unitPrice = calculateUnitPrice(meal.price || 0, size, extras); 
+    const totalPrice = calculateTotalPrice(meal.price || 0, size, extras, qty);
+
+    const handleAddToCart = () => {
+        addToCart({
+            item: meal,
+            options: {
+                size,
+                extras,
+                qty,
+            },
+            totalPrice,
+            unitPrice,
+        });
+
+        navigation.navigate('MainStack');
+    }
+
 
     return (
         <View style={styles.container}>
             <ScrollView showsVerticalScrollIndicator={false}>
-                {item.imageUrl && (
+                {meal.imageUrl && (
                     <Image
-                        source={{ uri: item.imageUrl }}
+                        source={{ uri: meal.imageUrl }}
                         style={styles.image}
                         resizeMode="cover"
                     />
                 )}
 
                 <View style={styles.content}>
-                    <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.description}>{item.description}</Text>
-                    <Text style={styles.basePrice}>Base price: ${item.price.toFixed(2)}</Text>
+                    <Text style={styles.name}>{meal.name}</Text>
+                    <Text style={styles.description}>{meal.description}</Text>
+                    <Text style={styles.basePrice}>Base price: ${meal.price?.toFixed(2)}</Text>
 
                     <View style={styles.divider} />
 
-                    {/* <SizeSelector selectedSize={size} onSelect={setSize} /> */}
+                    <SizeSelector selectedSize={size} onSelect={setSize} />
 
-                    {/* <ExtrasSelector
+                    <ExtrasSelector
                         extras={AVAILABLE_EXTRAS}
                         selectedExtras={extras}
                         onToggle={toggleExtra}
-                    /> */}
+                    />
 
                     <View style={styles.divider} />
 
                     <View style={styles.qtySection}>
                         <Text style={styles.qtyLabel}>Quantity</Text>
-                        {/* <QuantityStepper
+                        <QuantityStepper
                             qty={qty}
-                            onIncrement={() => setQty(qty + 1)}
-                            onDecrement={() => qty > 1 && setQty(qty - 1)}
-                        /> */}
+                            onIncrement={() => setQty(q => q + 1)}
+                            onDecrement={() => setQty(q => q > 1 ? q - 1 : q)}
+                        />
                     </View>
                 </View>
             </ScrollView>
@@ -50,18 +95,18 @@ export default function DetailsScreen({
             <View style={styles.footer}>
                 <View style={styles.priceContainer}>
                     <Text style={styles.totalLabel}>Total</Text>
-                    <Text style={styles.totalPrice}>${13.99}</Text>
+                    <Text style={styles.totalPrice}>${totalPrice.toFixed(2)}</Text>
                 </View>
                 <View style={styles.footerButtons}>
                     <Button
                         title="Add to Cart"
-                        // onPress={handleAddToCart}
+                        onPress={handleAddToCart}
                         style={styles.addButton}
                     />
                     <Button
                         title="View Cart"
                         variant="outline"
-                        onPress={() => navigation.navigate('CartModal')}
+                        onPress={() => navigation.navigate('CartMain')}
                         style={styles.viewCartButton}
                     />
                 </View>

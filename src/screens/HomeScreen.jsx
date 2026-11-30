@@ -1,11 +1,10 @@
-import { View, Text, StyleSheet, FlatList, ScrollView } from "react-native";
+import { useEffect, useState } from "react";
+import { View, Text, StyleSheet, FlatList, ScrollView, Alert, RefreshControl } from "react-native";
 import CategoryCard from "../components/CategoryCard";
 import FeaturedCard from "../components/FeaturedCard";
 import { featuredItems } from "../data/data";
 import { Link } from "@react-navigation/native";
-import { useEffect, useState } from "react";
 import { categoryApi } from "../api";
-import { Alert } from "react-native";
 
 export default function HomeScreen() {
     const [categories, setCategories] = useState([]);
@@ -13,23 +12,27 @@ export default function HomeScreen() {
 
     useEffect(() => {
         categoryApi.getAll()
-            .then((data) => setCategories(data))
+            .then(setCategories)
             .catch((error) => Alert.alert('Error', error.message));
     }, []);
 
-    const handleRefresh = () => {
+    const handleRefresh = async () => {
         setRefreshing(true);
-        categoryApi.getAll()
-            .then((data) => setCategories(data))
-            .catch((error) => Alert.alert('Error', error.message))
-            .finally(() => setRefreshing(false));
-    }
-    return (
-        <ScrollView 
-        style={styles.container}
-        refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+
+        try {
+            const data = await categoryApi.getAll();
+            setCategories(data);
+        } catch (error) {
+            Alert.alert('Error', error.message);
+        } finally {
+            setRefreshing(false);
         }
+    };
+
+    return (
+        <ScrollView
+            style={styles.container}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
         >
             <View style={styles.header}>
                 <Text style={styles.restaurantName}>Tasty Bites</Text>
@@ -47,9 +50,9 @@ export default function HomeScreen() {
                     data={featuredItems}
                     keyExtractor={(item) => item.id}
                     renderItem={({ item }) => (
-                        <Link screen="Details" params={{ item }} style={{ marginRight: 12 }}>
+                        <Link screen="Details" params={{ mealId: item.id }} style={{ marginRight: 12 }}>
                             <FeaturedCard {...item} />
-                        </Link> 
+                        </Link>
 
                     )}
                     horizontal
